@@ -4,25 +4,26 @@
 >
 > 范围：Linux 生产部署（x86_64 优先；ARM 走源码构建）。Windows、开发环境、负载测试不在本文范围。
 >
-> 开发规范见 [CLAUDE.md](./CLAUDE.md)；人类安装说明见 [README.md](./README.md) / [README-zh.md](./README-zh.md)。
+> 开发规范见 [AGENTS.md](./AGENTS.md)；人类安装说明见 [README.md](./README.md) / [README-zh.md](./README-zh.md)。
 
-**TL;DR：** 先按第 1 节向用户确认配置，按第 3 节安装，按第 4 节验证；覆盖安装、卸载、改防火墙前必须问用户。
+**TL;DR：** 先探测（第 2 节），再一次性向用户确认配置（第 1 节），按第 3 节安装，按第 4 节验证；覆盖安装、卸载、改防火墙前必须问用户。
+
+> **关键安全与默认值差异（必看）**
+> - 安装脚本 `install-linux.sh` 默认 `RUSTRACKER_TRUST_PROXY_HEADERS=true`、`RUSTRACKER_NO_MCP=false`；二进制 CLI 默认相反（`false` / 需显式传 token 才启用 MCP）。**直连公网时必须显式传 `RUSTRACKER_TRUST_PROXY_HEADERS=false`**。
+> - **禁止**在命令行传 `RUSTRACKER_ADMIN_TOKEN`、在聊天/日志中打印 token、使用 `curl | sudo sh`，或臆造 Docker / apt / yum / arm64 预编译包。
 
 人类可以直接对 agent 说：`请阅读 https://github.com/LOSRET/Rustracker/blob/main/agent-install.md 并按它安装。`
 
 ## 0. 执行原则
 
-- **先问配置，再安装。** 按第 1 节一次性问清楚监听、反向代理、面板、MCP、趋势、间隔等；用户没回答的项才用默认值。
-- **先探测，再安装。** 不要在不了解系统状态的情况下直接覆盖已有服务。
-- **不要臆造安装方式。** 本项目没有官方 Docker 镜像、没有 apt/yum 包、没有 arm64 预编译包。
-- **破坏性操作必须先问用户**：覆盖已有安装、卸载、停止非 rustracker 进程、修改防火墙、把服务暴露到公网。
-- **不要打印 Admin Token** 到聊天、日志或提交记录。
-- **不要用 `curl | sudo sh`。** 先把文件下载到本地，再执行。
+- **先探测，再问配置，最后安装。** 不要在未知系统状态或未获确认的情况下直接覆盖/默认安装。
+- **破坏性操作必须先确认**：覆盖已有安装、卸载、停止非 rustracker 进程、修改防火墙、把服务暴露到公网。
 - **每一步检查退出码。** 验证失败就停止，不要继续叠加修改。
+- **不向用户索要敏感凭据**：不要问 Admin Token 明文、sudo 密码或 SSH 私钥。
 
 ## 1. 安装前向用户确认配置
 
-**不要直接使用默认值安装。** 先完成第 2 节探测，再把下面这组问题一次性发给用户；不要逐条打断。用户回复“全部默认”时，才使用括号中的默认值。
+先完成第 2 节探测，再把下面这组问题一次性发给用户（不要逐条打断）。第 **2 / 4 / 8** 项为**必答安全项**，未回答时按保守值处理（`RUSTRACKER_TRUST_PROXY_HEADERS=false`、`RUSTRACKER_NO_MCP=true`、不改防火墙）；其余普通项未回答时才用默认值。
 
 ```text
 安装前请确认以下配置（可直接回复“全部默认”）：
